@@ -36,7 +36,7 @@
 - [Arquitetura](#arquitetura)
 - [Fluxo de extração inteligente](#fluxo-de-extração-inteligente)
 - [Modelo de dados](#modelo-de-dados)
-  - [DER conceitual (notação de Chen)](#der-conceitual-notação-de-chen)
+  - [Diagrama EER](#diagrama-eer)
   - [Modelo relacional](#modelo-relacional)
 - [Jornadas de uso](#jornadas-de-uso)
 - [API](#api)
@@ -295,7 +295,7 @@ O remetente é reduzido ao domínio e os dados pessoais identificados em campos 
 
 Os diagramas abaixo representam o schema de `database/001_schema.sql` da branch `develop`. O administrador **não** é uma tabela separada: ele é um registro de `usuario` com `is_admin = TRUE`.
 
-### DER conceitual (notação de Chen)
+### Diagrama EER
 
 O diagrama conceitual usa retângulos para entidades, elipses para atributos principais e losangos para relacionamentos. Para manter a leitura simples, ele destaca identificadores e atributos que diferenciam cada entidade; todas as colunas e seus tipos aparecem no modelo relacional logo abaixo.
 
@@ -365,27 +365,61 @@ flowchart TB
 
 ### Modelo relacional
 
-O diagrama abaixo representa as quatro tabelas de `database/001_schema.sql`. Os blocos usam cores diferentes para distinguir as tabelas; os nomes das colunas e os tipos correspondem ao SQL versionado.
+O diagrama abaixo apresenta as quatro tabelas físicas do banco. Cada entidade representa uma tabela, com suas colunas, tipos de dados e restrições de chave primária (PK), estrangeira (FK) e unicidade (UK).
 
 ```mermaid
-flowchart LR
-    U["<b>usuario</b><br/>id_usuario INTEGER · PK<br/>nome VARCHAR(90) · NOT NULL<br/>email VARCHAR(200) · UK · NOT NULL<br/>senha_hash VARCHAR(100) · NOT NULL<br/>nome_perfil VARCHAR(50) · NOT NULL<br/>is_admin BOOLEAN · NOT NULL<br/>dt_cadastro DATE · NOT NULL"]:::usuario
+erDiagram
+    direction LR
 
-    E["<b>events</b><br/>id_event INTEGER · PK<br/>admin_id INTEGER · FK · NULL<br/>title VARCHAR(200) · NOT NULL<br/>description TEXT · NOT NULL<br/>capacity INTEGER · NULL<br/>event_type VARCHAR(50) · NOT NULL<br/>int_event_date DATE · NOT NULL<br/>int_event_time TIME · NOT NULL<br/>end_event_date DATE · NULL<br/>end_event_time TIME · NULL<br/>event_location VARCHAR(200) · NOT NULL<br/>registration_link VARCHAR(500) · NOT NULL<br/>status VARCHAR(20) · NOT NULL<br/>origin VARCHAR(20) · NOT NULL<br/>created_at TIMESTAMPTZ · NOT NULL<br/>updated_at TIMESTAMPTZ · NOT NULL"]:::evento
+    usuario {
+        INTEGER id_usuario PK
+        "VARCHAR(90)" nome
+        "VARCHAR(200)" email UK
+        "VARCHAR(100)" senha_hash
+        "VARCHAR(50)" nome_perfil
+        BOOLEAN is_admin
+        DATE dt_cadastro
+    }
 
-    X["<b>extracao</b><br/>id INTEGER · PK<br/>gmail_message_id VARCHAR(64) · UK · NOT NULL<br/>source_email VARCHAR(255) · NOT NULL<br/>status VARCHAR(20) · NOT NULL<br/>extracted_data JSON · NULL<br/>error_message VARCHAR(500) · NULL<br/>event_id INTEGER · FK · NULL<br/>created_at TIMESTAMPTZ · NOT NULL"]:::extracao
+    events {
+        INTEGER id_event PK
+        INTEGER admin_id FK "nullable"
+        "VARCHAR(200)" title
+        TEXT description
+        INTEGER capacity "nullable"
+        "VARCHAR(50)" event_type
+        DATE int_event_date
+        TIME int_event_time
+        DATE end_event_date "nullable"
+        TIME end_event_time "nullable"
+        "VARCHAR(200)" event_location
+        "VARCHAR(500)" registration_link
+        "VARCHAR(20)" status
+        "VARCHAR(20)" origin
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
 
-    F["<b>favorito</b><br/>id_usuario INTEGER · PK/FK<br/>id_events INTEGER · PK/FK<br/><i>PK composta: id_usuario + id_events</i>"]:::favorito
+    extracao {
+        INTEGER id PK
+        "VARCHAR(64)" gmail_message_id UK
+        "VARCHAR(255)" source_email
+        "VARCHAR(20)" status
+        JSON extracted_data "nullable"
+        "VARCHAR(500)" error_message "nullable"
+        INTEGER event_id FK "nullable"
+        TIMESTAMPTZ created_at
+    }
 
-    U -->|"1 : 0..N · admin_id"| E
-    E -->|"1 : 0..N · event_id"| X
-    U -->|"1 : 0..N · id_usuario"| F
-    E -->|"1 : 0..N · id_events"| F
+    favorito {
+        INTEGER id_usuario PK, FK
+        INTEGER id_events PK, FK
+    }
 
-    classDef usuario fill:#E5F2FF,stroke:#3B82F6,color:#1E3A8A,stroke-width:2px;
-    classDef evento fill:#E7F8EE,stroke:#2F855A,color:#1F4D36,stroke-width:2px;
-    classDef extracao fill:#FFF4D6,stroke:#C58A15,color:#664A0B,stroke-width:2px;
-    classDef favorito fill:#F0E7FF,stroke:#805AD5,color:#432C70,stroke-width:2px;
+    usuario o|--o{ events : "admin_id"
+    events o|--o{ extracao : "event_id"
+    usuario ||--o{ favorito : "id_usuario"
+    events ||--o{ favorito : "id_events"
 ```
 
 **Legenda:** `PK` = chave primária; `FK` = chave estrangeira; `UK` = valor único; `NULL` = coluna que aceita ausência de valor. As ligações indicam que uma linha da tabela de origem pode estar associada a zero ou muitas linhas da tabela de destino; a obrigatoriedade do lado oposto depende da nulabilidade da FK.
@@ -730,7 +764,7 @@ A tabela combina os papéis exercidos no projeto com as entregas identificáveis
 
 | Integrante | Papel no projeto | Principais contribuições registradas |
 |---|---|---|
-| **Bruno Silva** · [@SilvaaBruno](https://github.com/SilvaaBruno) | **Scrum Master · Gerente de Projeto · Desenvolvedor Full Stack · Engenheiro de Dados** | Organização e acompanhamento do trabalho; implementação inicial de telas de login e criação de eventos; configuração de testes de frontend; schema e seeds SQL; migração do backend para PostgreSQL; paginação da API; minimização de dados pessoais nos logs. PRs: [#2](https://github.com/lacavaalex/cin-event-hub/pull/2), [#3](https://github.com/lacavaalex/cin-event-hub/pull/3), [#9](https://github.com/lacavaalex/cin-event-hub/pull/9), [#10](https://github.com/lacavaalex/cin-event-hub/pull/10), [#17](https://github.com/lacavaalex/cin-event-hub/pull/17), [#18](https://github.com/lacavaalex/cin-event-hub/pull/18), [#19](https://github.com/lacavaalex/cin-event-hub/pull/19), [#20](https://github.com/lacavaalex/cin-event-hub/pull/20), [#21](https://github.com/lacavaalex/cin-event-hub/pull/21). |
+| **Bruno Silva** · [@SilvaaBruno](https://github.com/SilvaaBruno) | **Scrum Master · Gerente de Projeto · Desenvolvedor Full Stack · Engenheiro de Dados · Documentação Técnica** | Organização e acompanhamento do trabalho; coordenação e consolidação da documentação do projeto, incluindo atas, relatórios, apresentações, guias técnicos e README; implementação inicial de telas de login e criação de eventos; configuração de testes de frontend; schema e seeds SQL; migração do backend para PostgreSQL; paginação da API; minimização de dados pessoais nos logs. PRs: [#2](https://github.com/lacavaalex/cin-event-hub/pull/2), [#3](https://github.com/lacavaalex/cin-event-hub/pull/3), [#9](https://github.com/lacavaalex/cin-event-hub/pull/9), [#10](https://github.com/lacavaalex/cin-event-hub/pull/10), [#17](https://github.com/lacavaalex/cin-event-hub/pull/17), [#18](https://github.com/lacavaalex/cin-event-hub/pull/18), [#19](https://github.com/lacavaalex/cin-event-hub/pull/19), [#20](https://github.com/lacavaalex/cin-event-hub/pull/20), [#21](https://github.com/lacavaalex/cin-event-hub/pull/21). |
 | **Alex Lacava** · [@lacavaalex](https://github.com/lacavaalex) | Backend · Integrações · IA | Motor de extração via Gmail, parser heurístico, fallback de IA via OpenRouter, validação autônoma, detecção de lembretes duplicados, prompt de extração e melhorias da experiência pública. PRs: [#11](https://github.com/lacavaalex/cin-event-hub/pull/11), [#13](https://github.com/lacavaalex/cin-event-hub/pull/13), [#15](https://github.com/lacavaalex/cin-event-hub/pull/15), [#27](https://github.com/lacavaalex/cin-event-hub/pull/27), [#28](https://github.com/lacavaalex/cin-event-hub/pull/28), [#33](https://github.com/lacavaalex/cin-event-hub/pull/33). |
 | **Albert Santana** · [@albertsantanadev](https://github.com/albertsantanadev) | Desenvolvimento Full Stack · DevOps | Edição e exclusão de eventos, funcionalidades de favoritos e trabalho de conteinerização/deploy e identidade inicial da aplicação. PRs: [#7](https://github.com/lacavaalex/cin-event-hub/pull/7), [#8](https://github.com/lacavaalex/cin-event-hub/pull/8), [#30](https://github.com/lacavaalex/cin-event-hub/pull/30). |
 | **Wallyson** · [@ExeWall](https://github.com/ExeWall) | Backend · Segurança · Qualidade | Autenticação JWT e criação de eventos; expiração e limpeza agendada; refatoração da entidade usuário conforme EER; roteiro de testes e padronização do fuso de Recife. PRs: [#4](https://github.com/lacavaalex/cin-event-hub/pull/4), [#16](https://github.com/lacavaalex/cin-event-hub/pull/16), [#23](https://github.com/lacavaalex/cin-event-hub/pull/23), [#29](https://github.com/lacavaalex/cin-event-hub/pull/29), [#31](https://github.com/lacavaalex/cin-event-hub/pull/31). |
