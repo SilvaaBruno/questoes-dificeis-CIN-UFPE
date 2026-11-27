@@ -117,7 +117,7 @@ Os anúncios de oportunidades acadêmicas ficam espalhados entre e-mails e canai
 
 ## Arquitetura
 
-O sistema segue uma arquitetura cliente-servidor em **três camadas**: apresentação (SPA React), aplicação (API FastAPI) e dados (SQLAlchemy/PostgreSQL). O backend é um **monólito modular**: API, regras de negócio, extração de e-mails e tarefas agendadas rodam na mesma aplicação, e as integrações externas são acessadas por ela.
+A solução utiliza uma arquitetura cliente-servidor em **três camadas lógicas**: apresentação (SPA React), aplicação (API FastAPI) e dados (SQLAlchemy/PostgreSQL). O backend é um **monólito modular**: API REST, regras de negócio, extração de e-mails e tarefas agendadas pertencem à mesma aplicação FastAPI, sem divisão em microserviços. As integrações externas são acessadas por esse backend.
 
 ```mermaid
 flowchart LR
@@ -163,15 +163,26 @@ flowchart LR
     class GMAIL,LLM external;
 ```
 
-### Camadas do backend
+### Responsabilidades por camada
 
 | Camada | Responsabilidade |
 |---|---|
-| **API** (`api/`) | Recebe as requisições, valida payloads com Pydantic, aplica autenticação e delega aos serviços. |
-| **Services** (`services/`) | Concentram as regras de negócio: eventos, autenticação, extração, validação, favoritos e limpeza. |
-| **Repositories** (`repositories/`) | Encapsulam as consultas e a persistência com SQLAlchemy. |
-| **Models e schemas** | Models mapeiam as tabelas (ORM); schemas Pydantic definem os contratos da API. |
-| **Jobs** | Executam extração e limpeza periodicamente, sem depender de uma requisição. |
+| **Frontend** | Apresentar eventos, controlar navegação e estados da interface e consumir os endpoints REST. |
+| **API** | Receber requisições, validar payloads com Pydantic, aplicar autenticação e delegar operações aos serviços. |
+| **Services** | Concentrar as regras de negócio: eventos, autenticação, extração, validação, favoritos e limpeza. |
+| **Repositories** | Encapsular consultas e operações de persistência com SQLAlchemy. |
+| **PostgreSQL** | Garantir persistência, chaves estrangeiras, restrições `CHECK`, unicidade e índices. |
+| **Jobs** | Executar rotinas periódicas sem depender de uma requisição do navegador. |
+
+### Estilo arquitetural e organização do projeto
+
+| Conceito | Como é aplicado no CIn Event Hub |
+|---|---|
+| **Arquitetura em três camadas** | **Apresentação:** React SPA no navegador. **Aplicação:** FastAPI, routers, services e agendadores. **Dados:** repositories, modelos SQLAlchemy e PostgreSQL. |
+| **Monólito modular** | O backend é implantado como uma aplicação FastAPI. Os módulos de autenticação, eventos, favoritos e extração são separados por responsabilidade, mas não são serviços independentes. |
+| **Arquitetura em camadas no backend** | As rotas recebem requisições e validam entradas; os services concentram regras de negócio; repositories encapsulam o acesso aos dados; models representam o mapeamento ORM. |
+| **Separação inspirada em MVC** | Os routers exercem o papel de controllers, os models representam os dados e a interface React concentra as views. Não é um MVC clássico renderizado no servidor: frontend e backend são aplicações separadas que se comunicam por REST/JSON. |
+| **Frontend SPA** | React e React Router controlam páginas e navegação no cliente; o backend fornece os dados por endpoints REST. |
 
 ## Fluxo de extração inteligente
 
