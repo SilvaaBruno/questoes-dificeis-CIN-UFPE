@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/IESI-2026.2-8A2BE2?style=flat-square" alt="IESI 2026.2" />
 </p>
 
-[Visão geral](#-visão-geral) · [Funcionalidades](#-funcionalidades) · [Tecnologias](#-tecnologias) · [Arquitetura](#-arquitetura) · [Banco de dados](#-modelo-de-dados) · [Início rápido](#-início-rápido) · [Equipe](#-equipe)
+[Visão geral](#visão-geral) · [Funcionalidades](#funcionalidades) · [Tecnologias](#tecnologias) · [Arquitetura](#arquitetura) · [Banco de dados](#modelo-de-dados) · [Início rápido](#início-rápido) · [Equipe](#equipe-e-contribuições)
 
 **Projeto acadêmico desenvolvido no contexto da disciplina Integração e Evolução de Sistemas de Informação (IESI) — Centro de Informática, Universidade Federal de Pernambuco (CIn-UFPE).**
 
@@ -29,27 +29,27 @@
 
 ## Sumário
 
-- [Visão geral](#-visão-geral)
-- [O problema](#-o-problema)
-- [Funcionalidades](#-funcionalidades)
-- [Tecnologias](#-tecnologias)
-- [Arquitetura](#-arquitetura)
-- [Fluxo de extração inteligente](#-fluxo-de-extração-inteligente)
-- [Modelo de dados](#-modelo-de-dados)
-  - [Visão conceitual (EER)](#visão-conceitual-eer)
+- [Visão geral](#visão-geral)
+- [O problema](#o-problema)
+- [Funcionalidades](#funcionalidades)
+- [Tecnologias](#tecnologias)
+- [Arquitetura](#arquitetura)
+- [Fluxo de extração inteligente](#fluxo-de-extração-inteligente)
+- [Modelo de dados](#modelo-de-dados)
+  - [DER conceitual (notação de Chen)](#der-conceitual-notação-de-chen)
   - [Modelo relacional](#modelo-relacional)
-- [Jornadas de uso](#-jornadas-de-uso)
-- [API](#-api)
-- [Início rápido](#-início-rápido)
-- [Testes e qualidade](#-testes-e-qualidade)
-- [Estrutura do repositório](#-estrutura-do-repositório)
-- [Documentação complementar](#-documentação-complementar)
-- [Equipe e contribuições](#-equipe-e-contribuições)
-- [Decisões e limitações conhecidas](#-decisões-e-limitações-conhecidas)
+- [Jornadas de uso](#jornadas-de-uso)
+- [API](#api)
+- [Início rápido](#início-rápido)
+- [Testes e qualidade](#testes-e-qualidade)
+- [Estrutura do repositório](#estrutura-do-repositório)
+- [Documentação complementar](#documentação-complementar)
+- [Equipe e contribuições](#equipe-e-contribuições)
+- [Decisões e limitações conhecidas](#decisões-e-limitações-conhecidas)
 
 ---
 
-## 🎯 Visão geral
+## Visão geral
 
 O **CIn Event Hub** é uma plataforma web para centralizar a divulgação de eventos acadêmicos do Centro de Informática da UFPE. O sistema reúne duas frentes que se complementam:
 
@@ -61,7 +61,7 @@ A plataforma também disponibiliza um painel administrativo para autenticação 
 > [!IMPORTANT]
 > O projeto é uma aplicação acadêmica em evolução. As funcionalidades descritas refletem a implementação observada na branch `develop` durante a preparação desta versão do README. Recursos em branches ou Pull Requests ainda não integrados não são tratados como parte da versão consolidada.
 
-## 🧩 O problema
+## O problema
 
 O anúncio de oportunidades acadêmicas costuma estar distribuído entre e-mails, comunicados e diferentes canais. Isso dificulta acompanhar o que está acontecendo, encontrar informações essenciais e manter uma listagem organizada.
 
@@ -73,7 +73,7 @@ O CIn Event Hub propõe um fluxo centralizado:
 - **Evitar duplicidades** quando um novo e-mail é apenas um lembrete de evento já cadastrado;
 - **Disponibilizar** os eventos em uma interface única e em um painel de gerenciamento.
 
-## ✨ Funcionalidades
+## Funcionalidades
 
 <table>
   <thead>
@@ -110,7 +110,7 @@ O CIn Event Hub propõe um fluxo centralizado:
 
 `Palestra` · `Workshop` · `Hackathon` · `Outro`
 
-## 🧰 Tecnologias
+## Tecnologias
 
 As tecnologias estão organizadas por responsabilidade dentro da solução.
 
@@ -169,9 +169,9 @@ As tecnologias estão organizadas por responsabilidade dentro da solução.
 
 </details>
 
-## 🏗️ Arquitetura
+## Arquitetura
 
-A solução utiliza uma arquitetura cliente-servidor organizada em três partes principais: **SPA React**, **API FastAPI** e **PostgreSQL**. A API também integra os serviços externos necessários para ingestão automatizada.
+A solução utiliza uma arquitetura cliente-servidor em **três camadas lógicas**: apresentação (SPA React), aplicação (API FastAPI) e dados (SQLAlchemy/PostgreSQL). O backend é um **monólito modular**: API REST, regras de negócio, extração de e-mails e tarefas agendadas pertencem à mesma aplicação FastAPI, sem divisão em microserviços. As integrações externas são acessadas por esse backend.
 
 ```mermaid
 flowchart LR
@@ -228,7 +228,18 @@ flowchart LR
 | **PostgreSQL** | Garantir persistência, chaves estrangeiras, restrições `CHECK`, unicidade e índices. |
 | **Jobs** | Executar rotinas periódicas sem depender de uma requisição do navegador. |
 
-## 🤖 Fluxo de extração inteligente
+### Estilo arquitetural e organização do projeto
+
+| Conceito | Como é aplicado no CIn Event Hub |
+|---|---|
+| **Arquitetura em três camadas** | **Apresentação:** React SPA no navegador. **Aplicação:** FastAPI, routers, services e agendadores. **Dados:** repositories, modelos SQLAlchemy e PostgreSQL. |
+| **Monólito modular** | O backend é implantado como uma aplicação FastAPI. Os módulos de autenticação, eventos, favoritos e extração são separados por responsabilidade, mas não são serviços independentes. |
+| **Arquitetura em camadas no backend** | As rotas recebem requisições e validam entradas; os services concentram regras de negócio; repositories encapsulam o acesso aos dados; models representam o mapeamento ORM. |
+| **Separação inspirada em MVC** | Os routers exercem o papel de controllers, os models representam os dados e a interface React concentra as views. Não é um MVC clássico renderizado no servidor: frontend e backend são aplicações separadas que se comunicam por REST/JSON. |
+| **Frontend SPA** | React e React Router controlam páginas e navegação no cliente; o backend fornece os dados por endpoints REST. |
+| **Fluxo de versionamento inspirado em GitFlow** | O histórico utiliza `main`, `develop` e branches de trabalho `feature/*` e `fix/*`, com Pull Requests para integrar alterações. É uma adaptação do fluxo, não uma afirmação de adoção de todas as regras formais do GitFlow. |
+
+## Fluxo de extração inteligente
 
 O motor de extração combina regras determinísticas com um modelo de linguagem. A IA é usada como **fallback** quando o parser convencional não consegue obter os dados necessários; ela não substitui a etapa de validação.
 
@@ -280,125 +291,106 @@ flowchart TD
 
 O remetente é reduzido ao domínio e os dados pessoais identificados em campos de log são mascarados. O corpo integral do e-mail não é persistido pelo fluxo descrito na documentação de minimização.
 
-## 🗃️ Modelo de dados
+## Modelo de dados
 
 Os diagramas abaixo representam o schema de `database/001_schema.sql` da branch `develop`. O administrador **não** é uma tabela separada: ele é um registro de `usuario` com `is_admin = TRUE`.
 
-### Visão conceitual (EER)
+### DER conceitual (notação de Chen)
+
+O diagrama conceitual usa retângulos para entidades, elipses para atributos principais e losangos para relacionamentos. Para manter a leitura simples, ele destaca identificadores e atributos que diferenciam cada entidade; todas as colunas e seus tipos aparecem no modelo relacional logo abaixo.
 
 ```mermaid
-erDiagram
-    USUARIO {
-        int id_usuario PK
-        string nome
-        string email
-        string senha_hash
-        string nome_perfil
-        boolean is_admin
-        date dt_cadastro
-    }
+flowchart TB
+    U["USUARIO"]:::entidade
+    E["EVENTO"]:::entidade
+    X["EXTRACAO"]:::entidade
 
-    EVENTO {
-        int id_event PK
-        int admin_id FK
-        string titulo
-        string descricao
-        date data_inicio
-        time hora_inicio
-        date data_fim
-        time hora_fim
-        string local
-        string tipo
-        string link_inscricao
-        string status
-        string origem
-    }
+    CAD{"CADASTRA"}:::relacao
+    FAV{"FAVORITA"}:::relacao
+    VINC{"VINCULA"}:::relacao
 
-    EXTRACAO {
-        int id PK
-        string gmail_message_id
-        string remetente
-        string status
-        json dados_extraidos
-        string mensagem_erro
-        int event_id FK
-        datetime created_at
-    }
+    U_ID(["id_usuario · PK"]):::atributo
+    U_EMAIL(["email · UNIQUE"]):::atributo
+    U_ADMIN(["is_admin"]):::atributo
 
-    FAVORITO {
-        int id_usuario PK, FK
-        int id_events PK, FK
-    }
+    E_ID(["id_event · PK"]):::atributo
+    E_ADMIN(["admin_id · FK opcional"]):::atributo
+    E_TITLE(["title"]):::atributo
+    E_DATE(["int_event_date"]):::atributo
 
-    USUARIO o|--o{ EVENTO : "cadastra"
-    EVENTO o|--o{ EXTRACAO : "pode ser resultado de"
-    USUARIO ||--o{ FAVORITO : "registra"
-    EVENTO ||--o{ FAVORITO : "recebe"
+    X_ID(["id · PK"]):::atributo
+    X_MSG(["gmail_message_id · UNIQUE"]):::atributo
+    X_STATUS(["status"]):::atributo
+    X_EVENT(["event_id · FK opcional"]):::atributo
+
+    U --- U_ID
+    U --- U_EMAIL
+    U --- U_ADMIN
+
+    E --- E_ID
+    E --- E_ADMIN
+    E --- E_TITLE
+    E --- E_DATE
+
+    X --- X_ID
+    X --- X_MSG
+    X --- X_STATUS
+    X --- X_EVENT
+
+    U ---|"0..N"| CAD
+    CAD ---|"0..1"| E
+
+    U ---|"N"| FAV
+    FAV ---|"M"| E
+
+    E ---|"0..N"| VINC
+    VINC ---|"0..1"| X
+
+    classDef entidade fill:#DCEBFF,stroke:#2B6CB0,color:#17365D,stroke-width:2px;
+    classDef atributo fill:#F8FAFC,stroke:#94A3B8,color:#263238,stroke-width:1px;
+    classDef relacao fill:#FFF2CC,stroke:#C28A16,color:#604500,stroke-width:2px;
 ```
 
-**Leitura do modelo:**
+**Como interpretar os relacionamentos:**
 
-- `usuario` representa pessoas cadastradas; o perfil administrativo é indicado por `is_admin`.
-- `events.admin_id` pode ser nulo, por exemplo, para eventos originados de e-mails. Quando preenchido, referencia o usuário administrador que cadastrou o evento.
-- `extracao.event_id` pode ser nulo. O vínculo preserva o histórico mesmo quando o evento é removido (`ON DELETE SET NULL`).
-- `favorito` é a entidade associativa entre usuário e evento, com chave primária composta por `(id_usuario, id_events)`.
+- **USUARIO — CADASTRA — EVENTO:** um usuário pode estar associado a zero ou muitos eventos; cada evento pode ter zero ou um usuário responsável (`events.admin_id` é opcional).
+- **USUARIO — FAVORITA — EVENTO:** relacionamento muitos-para-muitos. No banco, ele é implementado pela tabela associativa `favorito`.
+- **EVENTO — VINCULA — EXTRACAO:** um evento pode ser referenciado por zero ou muitos registros de extração; cada registro de extração pode apontar para zero ou um evento (`extracao.event_id` é opcional).
+
+**Decisões do modelo conceitual atual:**
+
+- Não existem tabelas separadas `USUARIO COMUM` e `ADMINISTRADOR`. A distinção é feita pelo atributo `usuario.is_admin`.
+- `FAVORITA` é um relacionamento no DER; sua implementação relacional é a tabela `favorito`.
+- `EXTRACAO` representa o histórico de processamento de mensagens, e não uma entidade de e-mail associada independente.
 
 ### Modelo relacional
 
-A representação física abaixo usa os nomes reais das tabelas e colunas do SQL. Ela é a referência para consultas, constraints e mapeamento ORM.
+O diagrama abaixo representa as quatro tabelas de `database/001_schema.sql`. Os blocos usam cores diferentes para distinguir as tabelas; os nomes das colunas e os tipos correspondem ao SQL versionado.
 
 ```mermaid
-erDiagram
-    usuario {
-        integer id_usuario PK
-        varchar nome
-        varchar email UK
-        varchar senha_hash
-        varchar nome_perfil
-        boolean is_admin
-        date dt_cadastro
-    }
+flowchart LR
+    U["<b>usuario</b><br/>id_usuario INTEGER · PK<br/>nome VARCHAR(90) · NOT NULL<br/>email VARCHAR(200) · UK · NOT NULL<br/>senha_hash VARCHAR(100) · NOT NULL<br/>nome_perfil VARCHAR(50) · NOT NULL<br/>is_admin BOOLEAN · NOT NULL<br/>dt_cadastro DATE · NOT NULL"]:::usuario
 
-    events {
-        integer id_event PK
-        integer admin_id FK
-        varchar title
-        text description
-        integer capacity
-        varchar event_type
-        date int_event_date
-        time int_event_time
-        date end_event_date
-        time end_event_time
-        varchar event_location
-        varchar registration_link
-        varchar status
-        varchar origin
-        timestamptz created_at
-        timestamptz updated_at
-    }
+    E["<b>events</b><br/>id_event INTEGER · PK<br/>admin_id INTEGER · FK · NULL<br/>title VARCHAR(200) · NOT NULL<br/>description TEXT · NOT NULL<br/>capacity INTEGER · NULL<br/>event_type VARCHAR(50) · NOT NULL<br/>int_event_date DATE · NOT NULL<br/>int_event_time TIME · NOT NULL<br/>end_event_date DATE · NULL<br/>end_event_time TIME · NULL<br/>event_location VARCHAR(200) · NOT NULL<br/>registration_link VARCHAR(500) · NOT NULL<br/>status VARCHAR(20) · NOT NULL<br/>origin VARCHAR(20) · NOT NULL<br/>created_at TIMESTAMPTZ · NOT NULL<br/>updated_at TIMESTAMPTZ · NOT NULL"]:::evento
 
-    extracao {
-        integer id PK
-        varchar gmail_message_id UK
-        varchar source_email
-        varchar status
-        json extracted_data
-        varchar error_message
-        integer event_id FK
-        timestamptz created_at
-    }
+    X["<b>extracao</b><br/>id INTEGER · PK<br/>gmail_message_id VARCHAR(64) · UK · NOT NULL<br/>source_email VARCHAR(255) · NOT NULL<br/>status VARCHAR(20) · NOT NULL<br/>extracted_data JSON · NULL<br/>error_message VARCHAR(500) · NULL<br/>event_id INTEGER · FK · NULL<br/>created_at TIMESTAMPTZ · NOT NULL"]:::extracao
 
-    favorito {
-        integer id_usuario PK, FK
-        integer id_events PK, FK
-    }
+    F["<b>favorito</b><br/>id_usuario INTEGER · PK/FK<br/>id_events INTEGER · PK/FK<br/><i>PK composta: id_usuario + id_events</i>"]:::favorito
 
-    usuario o|--o{ events : "admin_id"
-    events o|--o{ extracao : "event_id"
-    usuario ||--o{ favorito : "id_usuario"
-    events ||--o{ favorito : "id_events"
+    U -->|"1 : 0..N · admin_id"| E
+    E -->|"1 : 0..N · event_id"| X
+    U -->|"1 : 0..N · id_usuario"| F
+    E -->|"1 : 0..N · id_events"| F
+
+    classDef usuario fill:#E5F2FF,stroke:#3B82F6,color:#1E3A8A,stroke-width:2px;
+    classDef evento fill:#E7F8EE,stroke:#2F855A,color:#1F4D36,stroke-width:2px;
+    classDef extracao fill:#FFF4D6,stroke:#C58A15,color:#664A0B,stroke-width:2px;
+    classDef favorito fill:#F0E7FF,stroke:#805AD5,color:#432C70,stroke-width:2px;
 ```
+
+**Legenda:** `PK` = chave primária; `FK` = chave estrangeira; `UK` = valor único; `NULL` = coluna que aceita ausência de valor. As ligações indicam que uma linha da tabela de origem pode estar associada a zero ou muitas linhas da tabela de destino; a obrigatoriedade do lado oposto depende da nulabilidade da FK.
+
+**Diferenças em relação ao modelo histórico:** a estrutura antiga descrita em documentos de modelagem não corresponde mais ao SQL atual. A versão atual não possui a tabela `EMAIL_ASSOCIADO`, nem colunas `thread_id`, `body_hash`, `prompt` ou `texto_entrada`. A identificação única da mensagem está em `extracao.gmail_message_id`; os dados extraídos ficam em `extracted_data` (JSON), e o corpo integral do e-mail não é persistido.
 
 ### Integridade e índices
 
@@ -416,7 +408,7 @@ erDiagram
 > [!NOTE]
 > O schema atual contém quatro tabelas (`usuario`, `events`, `extracao` e `favorito`). Os documentos de banco em `docs/db/` registram decisões e etapas anteriores da evolução; em caso de divergência de nomenclatura ou estrutura, confira o SQL versionado na branch que está sendo executada.
 
-## 🧭 Jornadas de uso
+## Jornadas de uso
 
 ### Visitante: descobrir um evento
 
@@ -436,10 +428,10 @@ flowchart LR
 
     classDef start fill:#E8F3FF,stroke:#2673B8,color:#15324B;
     classDef action fill:#EAF7F2,stroke:#168567,color:#123D32;
-    classDef end fill:#FFF4DF,stroke:#C78313,color:#553A0A;
+    classDef terminal fill:#FFF4DF,stroke:#C78313,color:#553A0A;
     class A start;
     class B,C,D,E,F,G,H action;
-    class I,J end;
+    class I,J terminal;
 ```
 
 ### Curador: gerenciar a plataforma
@@ -473,7 +465,7 @@ sequenceDiagram
 
 A rotina de extração é iniciada pelo ciclo de vida do FastAPI quando `EXTRACTION_ENABLED` está habilitado e as credenciais do Gmail estão disponíveis. O intervalo padrão é de **720 minutos (12 horas)**. A limpeza de eventos expirados é executada diariamente às **03:00 em `America/Recife`**, salvo configuração diferente.
 
-## 🔌 API
+## API
 
 A API é documentada automaticamente pelo FastAPI. Com o backend iniciado, acesse:
 
@@ -517,7 +509,7 @@ Os eventos são ordenados por data, hora e identificador para manter uma ordem e
 > [!WARNING]
 > Os endpoints de favoritos utilizam atualmente o cabeçalho `X-User-Id`; isso não representa um fluxo de autenticação de aluno equivalente ao JWT administrativo. A integração da experiência de favoritos no frontend deve ser tratada como uma limitação conhecida, e não como autenticação de usuário final pronta para produção.
 
-## 🚀 Início rápido
+## Início rápido
 
 ### Requisitos
 
@@ -631,12 +623,12 @@ A aplicação pode iniciar sem a integração de IA e sem a extração automáti
 - **OpenRouter:** configure `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL` e `GEMINI_MODEL` para habilitar o fallback de modelo de linguagem.
 - **Agendamento:** `EXTRACTION_ENABLED` controla a extração automática; `EXTRACTION_INTERVAL_MINUTES` define seu intervalo. `CLEANUP_ENABLED`, `CLEANUP_CRON_HOUR` e `CLEANUP_CRON_MINUTE` controlam a limpeza programada.
 
-Consulte os guias de integração na seção [Documentação complementar](#-documentação-complementar) antes de configurar contas externas.
+Consulte os guias de integração na seção [Documentação complementar](#documentação-complementar) antes de configurar contas externas.
 
 > [!CAUTION]
 > Nunca versione `backend/.env`, chaves de API, arquivos de credenciais OAuth, tokens do Gmail ou senhas reais. Use apenas valores locais de desenvolvimento e segredos diferentes em homologação e produção.
 
-## 🧪 Testes e qualidade
+## Testes e qualidade
 
 ### Backend
 
@@ -673,7 +665,7 @@ npm run build
 | ESLint | Análise estática do código JavaScript/React. |
 | Vite Build | Geração dos artefatos de produção do frontend. |
 
-## 📁 Estrutura do repositório
+## Estrutura do repositório
 
 ```text
 cin-event-hub/
@@ -715,7 +707,7 @@ cin-event-hub/
 └── README.md
 ```
 
-## 📚 Documentação complementar
+## Documentação complementar
 
 O README apresenta a visão geral. Os documentos abaixo aprofundam assuntos específicos para evitar manter duas fontes de verdade sobre o mesmo tema.
 
@@ -727,12 +719,12 @@ O README apresenta a visão geral. Os documentos abaixo aprofundam assuntos espe
 | [Refatoração do banco](docs/db/refatoracao-banco.md) | Decisões do schema, trade-offs, seeds e pendências da evolução do banco. |
 | [Minimização de dados (LGPD)](docs/dev_notes/lgpd-minimizacao-dados.md) | Dados persistidos a partir dos e-mails, máscaras e limites da minimização. |
 | [Paginação de eventos](docs/dev_notes/paginacao-eventos.md) | Contrato de `GET /events`, ordenação, paginação e testes. |
-| [Diagramas C4 e UML](docs/diagramas/) | Artefatos de modelagem e implantação produzidos nas entregas do projeto. |
+| [Diagramas C4 e UML](docs/diagramas/) | Diagramas de contexto, contêineres e implantação das entregas anteriores; não são o DER nem o modelo relacional atual. |
 | [Backlog](docs/backlog/) | Histórico das versões do backlog. |
 | [Entregas e apresentações](docs/entregas/) | Documentos e slides submetidos durante o projeto. |
 | [Burndowns das sprints](docs/sprint_burndowns/) | Acompanhamento visual do trabalho ao longo das sprints. |
 
-## 👥 Equipe e contribuições
+## Equipe e contribuições
 
 A tabela combina os papéis exercidos no projeto com as entregas identificáveis no histórico de Pull Requests. Os números apontam para PRs que registram o escopo das contribuições; não representam uma métrica de produtividade individual.
 
@@ -747,7 +739,7 @@ A tabela combina os papéis exercidos no projeto com as entregas identificáveis
 
 > **Rastreabilidade:** os papéis de Scrum Master e Gerente de Projeto foram informados pela equipe; as entregas técnicas foram resumidas a partir das descrições de PRs e branches. A presença de um PR nesta tabela registra uma contribuição, mas não significa, por si só, que ele esteja integrado à `develop` — confira o status no GitHub antes de usar a lista como relatório de merges.
 
-## 🧭 Decisões e limitações conhecidas
+## Decisões e limitações conhecidas
 
 - **Monólito modular:** a API, as regras de negócio e os jobs ficam no mesmo serviço FastAPI; o projeto não foi dividido em microserviços.
 - **PostgreSQL como banco principal:** o schema SQL versionado define as tabelas e restrições centrais; o SQLAlchemy mapeia esse modelo para o backend.
