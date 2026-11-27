@@ -43,35 +43,30 @@
 - [Início rápido](#início-rápido)
 - [Testes e qualidade](#testes-e-qualidade)
 - [Estrutura do repositório](#estrutura-do-repositório)
-- [Documentação complementar](#documentação-complementar)
+- [Documentação](#documentação)
 - [Equipe e contribuições](#equipe-e-contribuições)
-- [Decisões e limitações conhecidas](#decisões-e-limitações-conhecidas)
+- [Limitações conhecidas](#limitações-conhecidas)
 
 ---
 
 ## Visão geral
 
-O **CIn Event Hub** é uma plataforma web para centralizar a divulgação de eventos acadêmicos do Centro de Informática da UFPE. O sistema reúne duas frentes que se complementam:
+O **CIn Event Hub** é uma plataforma web que centraliza a divulgação de eventos acadêmicos do Centro de Informática da UFPE. Ele combina duas frentes:
 
-1. **Descoberta:** estudantes e visitantes consultam eventos em uma interface web, com listagem cronológica, busca, filtros e páginas de detalhes.
-2. **Ingestão automatizada:** o backend consulta uma caixa institucional do Gmail, interpreta comunicados acadêmicos, utiliza um modelo de linguagem quando a extração convencional não é suficiente e aplica validações antes de registrar os resultados.
+1. **Descoberta:** estudantes e visitantes consultam eventos em uma interface web, com listagem cronológica, busca, filtros e página de detalhes.
+2. **Ingestão automatizada:** o backend lê uma caixa institucional do Gmail, interpreta os comunicados, recorre a um modelo de linguagem quando a extração convencional não basta e valida os dados antes de publicá-los.
 
-A plataforma também disponibiliza um painel administrativo para autenticação de curadores, gerenciamento de eventos e acompanhamento da rotina de extração.
-
-> [!IMPORTANT]
-> O projeto é uma aplicação acadêmica em evolução. As funcionalidades descritas refletem a implementação observada na branch `develop` durante a preparação desta versão do README. Recursos em branches ou Pull Requests ainda não integrados não são tratados como parte da versão consolidada.
+Um painel administrativo permite autenticar curadores, gerenciar eventos e acompanhar a rotina de extração.
 
 ## O problema
 
-O anúncio de oportunidades acadêmicas costuma estar distribuído entre e-mails, comunicados e diferentes canais. Isso dificulta acompanhar o que está acontecendo, encontrar informações essenciais e manter uma listagem organizada.
-
-O CIn Event Hub propõe um fluxo centralizado:
+Os anúncios de oportunidades acadêmicas ficam espalhados entre e-mails e canais diferentes, o que dificulta saber o que está acontecendo e manter uma listagem organizada. O CIn Event Hub propõe um fluxo único:
 
 - **Capturar** comunicados da caixa institucional;
 - **Interpretar** mensagens estruturadas e textos livres;
-- **Validar** os dados extraídos e descartar registros incompletos ou inválidos;
-- **Evitar duplicidades** quando um novo e-mail é apenas um lembrete de evento já cadastrado;
-- **Disponibilizar** os eventos em uma interface única e em um painel de gerenciamento.
+- **Validar** os dados e descartar registros incompletos ou inválidos;
+- **Evitar duplicidades** quando um novo e-mail é apenas lembrete de um evento já cadastrado;
+- **Disponibilizar** os eventos em uma interface pública e em um painel de gerenciamento.
 
 ## Funcionalidades
 
@@ -85,93 +80,44 @@ O CIn Event Hub propõe um fluxo centralizado:
   <tbody>
     <tr>
       <td><strong>🌐 Consulta pública</strong></td>
-      <td>Listagem cronológica de eventos ativos e não expirados; busca por título ou descrição; filtros por tipo; destaque de eventos da semana; página de detalhes; acesso ao link de inscrição e opção de adicionar à agenda.</td>
+      <td>Listagem cronológica paginada de eventos ativos e não expirados; busca por título ou descrição; filtro por tipo (<code>Palestra</code>, <code>Workshop</code>, <code>Hackathon</code>, <code>Outro</code>); destaque dos eventos da semana; página de detalhes com link de inscrição e opção de adicionar à agenda.</td>
     </tr>
     <tr>
       <td><strong>🛡️ Painel administrativo</strong></td>
-      <td>Autenticação de administradores com JWT; listagem administrativa; criação, edição e exclusão de eventos; visualização de eventos expirados; painel de status e alertas de extração.</td>
+      <td>Login de administradores com JWT; listagem com eventos expirados sinalizados; criação, edição e exclusão de eventos; painel de status e alertas da extração. A extração e a limpeza também podem ser disparadas manualmente pela API.</td>
     </tr>
     <tr>
       <td><strong>📨 Extração de e-mails</strong></td>
-      <td>Leitura da caixa institucional via Gmail API e OAuth 2.0; parser heurístico; fallback para modelo de linguagem via OpenRouter; normalização, validação, desduplicação e registro do resultado.</td>
+      <td>Leitura da caixa institucional via Gmail API (OAuth 2.0, somente leitura); parser heurístico; fallback para modelo de linguagem via OpenRouter; validação, desduplicação e registro do resultado de cada mensagem.</td>
     </tr>
     <tr>
       <td><strong>⏱️ Processos automáticos</strong></td>
-      <td>Varredura periódica de e-mails e rotina agendada de limpeza de eventos expirados, com fuso horário de referência <code>America/Recife</code>.</td>
+      <td>Varredura periódica da caixa de e-mails e limpeza diária de eventos expirados, com fuso de referência <code>America/Recife</code>.</td>
     </tr>
     <tr>
       <td><strong>🎨 Experiência visual</strong></td>
-      <td>Interface React responsiva, tema claro/escuro, navegação pública e área administrativa.</td>
+      <td>Interface React responsiva, com tema claro e escuro.</td>
     </tr>
   </tbody>
 </table>
 
-### Tipos de evento
-
-`Palestra` · `Workshop` · `Hackathon` · `Outro`
-
 ## Tecnologias
 
-As tecnologias estão organizadas por responsabilidade dentro da solução.
-
-| Camada | Tecnologias | Responsabilidade |
+| Camada | Tecnologias | Uso |
 |---|---|---|
-| **Frontend** | React 19, React Router 7, Vite 8, JavaScript, CSS | Interface SPA, navegação, estados de tela, busca, filtros e consumo da API. |
-| **Backend** | Python 3.12, FastAPI, Pydantic, SQLAlchemy 2 | API REST, validação de entrada, regras de negócio e persistência. |
-| **Banco de dados** | PostgreSQL 16, SQL, psycopg 3 | Persistência relacional, integridade referencial, restrições e índices. |
-| **Captura de e-mails** | Gmail API, Google OAuth 2.0 | Acesso de leitura à caixa institucional e obtenção de mensagens. |
-| **Inteligência artificial** | OpenRouter, API compatível com OpenAI | Fallback de extração para mensagens que o parser heurístico não consegue interpretar. |
-| **Agendamento** | APScheduler | Execução periódica da extração e da limpeza de eventos expirados. |
-| **Autenticação** | JWT, Passlib, bcrypt | Autenticação administrativa e proteção das rotas restritas. |
-| **Infraestrutura** | Docker, Docker Compose, Nginx | Empacotamento e execução dos componentes da aplicação. |
-| **Qualidade** | Pytest, HTTPX, pytest-mock, ESLint, Node Test Runner | Testes automatizados, integração e análise estática. |
-
-### Tecnologias por componente
-
-<details>
-<summary><strong>Backend e dados</strong></summary>
-
-<p>
-  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/FastAPI-REST-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
-  <img src="https://img.shields.io/badge/Pydantic-Validation-E92063?style=flat-square" alt="Pydantic" />
-  <img src="https://img.shields.io/badge/SQLAlchemy-ORM-D71F00?style=flat-square&logo=sqlalchemy&logoColor=white" alt="SQLAlchemy" />
-  <img src="https://img.shields.io/badge/PostgreSQL-Relational-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/Psycopg-3-336791?style=flat-square" alt="Psycopg" />
-  <img src="https://img.shields.io/badge/APScheduler-Jobs-4B8BBE?style=flat-square" alt="APScheduler" />
-</p>
-
-</details>
-
-<details>
-<summary><strong>Frontend e interface</strong></summary>
-
-<p>
-  <img src="https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white" alt="React" />
-  <img src="https://img.shields.io/badge/React_Router-7-CA4245?style=flat-square&logo=reactrouter&logoColor=white" alt="React Router" />
-  <img src="https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" />
-  <img src="https://img.shields.io/badge/JavaScript-ESM-F7DF1E?style=flat-square&logo=javascript&logoColor=111111" alt="JavaScript" />
-  <img src="https://img.shields.io/badge/CSS-Custom-663399?style=flat-square&logo=css3&logoColor=white" alt="CSS" />
-</p>
-
-</details>
-
-<details>
-<summary><strong>Integrações e infraestrutura</strong></summary>
-
-<p>
-  <img src="https://img.shields.io/badge/Gmail_API-OAuth_2.0-EA4335?style=flat-square&logo=gmail&logoColor=white" alt="Gmail API" />
-  <img src="https://img.shields.io/badge/OpenRouter-LLM-6B4EFF?style=flat-square&logo=openai&logoColor=white" alt="OpenRouter" />
-  <img src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
-  <img src="https://img.shields.io/badge/Nginx-Web_Server-009639?style=flat-square&logo=nginx&logoColor=white" alt="Nginx" />
-  <img src="https://img.shields.io/badge/JWT-Auth-000000?style=flat-square&logo=jsonwebtokens&logoColor=white" alt="JWT" />
-</p>
-
-</details>
+| **Frontend** | React 19, React Router 7, Vite 8, JavaScript, CSS | SPA, navegação, busca, filtros e consumo da API |
+| **Backend** | Python 3.12, FastAPI, Pydantic, SQLAlchemy 2 | API REST, validação, regras de negócio e persistência |
+| **Banco de dados** | PostgreSQL 16, SQL, psycopg 3 | Integridade referencial, restrições e índices |
+| **Captura de e-mails** | Gmail API, Google OAuth 2.0 | Leitura das mensagens da caixa institucional |
+| **Inteligência artificial** | OpenRouter (API compatível com OpenAI) | Fallback de extração quando o parser não interpreta a mensagem |
+| **Agendamento** | APScheduler | Extração periódica e limpeza de eventos expirados |
+| **Autenticação** | JWT (python-jose), Passlib, bcrypt | Login de administradores e proteção das rotas restritas |
+| **Infraestrutura** | Docker, Nginx | Imagens do backend e do frontend |
+| **Qualidade** | Pytest, HTTPX, pytest-mock, ESLint, Node Test Runner | Testes automatizados e análise estática |
 
 ## Arquitetura
 
-A solução utiliza uma arquitetura cliente-servidor em **três camadas lógicas**: apresentação (SPA React), aplicação (API FastAPI) e dados (SQLAlchemy/PostgreSQL). O backend é um **monólito modular**: API REST, regras de negócio, extração de e-mails e tarefas agendadas pertencem à mesma aplicação FastAPI, sem divisão em microserviços. As integrações externas são acessadas por esse backend.
+O sistema segue uma arquitetura cliente-servidor em **três camadas**: apresentação (SPA React), aplicação (API FastAPI) e dados (SQLAlchemy/PostgreSQL). O backend é um **monólito modular**: API, regras de negócio, extração de e-mails e tarefas agendadas rodam na mesma aplicação, e as integrações externas são acessadas por ela.
 
 ```mermaid
 flowchart LR
@@ -217,31 +163,19 @@ flowchart LR
     class GMAIL,LLM external;
 ```
 
-### Responsabilidades por camada
+### Camadas do backend
 
 | Camada | Responsabilidade |
 |---|---|
-| **Frontend** | Apresentar eventos, controlar navegação e estados da interface e consumir os endpoints REST. |
-| **API** | Receber requisições, validar payloads com Pydantic, aplicar autenticação e delegar operações aos serviços. |
-| **Services** | Concentrar as regras de negócio: eventos, autenticação, extração, validação, favoritos e limpeza. |
-| **Repositories** | Encapsular consultas e operações de persistência com SQLAlchemy. |
-| **PostgreSQL** | Garantir persistência, chaves estrangeiras, restrições `CHECK`, unicidade e índices. |
-| **Jobs** | Executar rotinas periódicas sem depender de uma requisição do navegador. |
-
-### Estilo arquitetural e organização do projeto
-
-| Conceito | Como é aplicado no CIn Event Hub |
-|---|---|
-| **Arquitetura em três camadas** | **Apresentação:** React SPA no navegador. **Aplicação:** FastAPI, routers, services e agendadores. **Dados:** repositories, modelos SQLAlchemy e PostgreSQL. |
-| **Monólito modular** | O backend é implantado como uma aplicação FastAPI. Os módulos de autenticação, eventos, favoritos e extração são separados por responsabilidade, mas não são serviços independentes. |
-| **Arquitetura em camadas no backend** | As rotas recebem requisições e validam entradas; os services concentram regras de negócio; repositories encapsulam o acesso aos dados; models representam o mapeamento ORM. |
-| **Separação inspirada em MVC** | Os routers exercem o papel de controllers, os models representam os dados e a interface React concentra as views. Não é um MVC clássico renderizado no servidor: frontend e backend são aplicações separadas que se comunicam por REST/JSON. |
-| **Frontend SPA** | React e React Router controlam páginas e navegação no cliente; o backend fornece os dados por endpoints REST. |
-| **Fluxo de versionamento inspirado em GitFlow** | O histórico utiliza `main`, `develop` e branches de trabalho `feature/*` e `fix/*`, com Pull Requests para integrar alterações. É uma adaptação do fluxo, não uma afirmação de adoção de todas as regras formais do GitFlow. |
+| **API** (`api/`) | Recebe as requisições, valida payloads com Pydantic, aplica autenticação e delega aos serviços. |
+| **Services** (`services/`) | Concentram as regras de negócio: eventos, autenticação, extração, validação, favoritos e limpeza. |
+| **Repositories** (`repositories/`) | Encapsulam as consultas e a persistência com SQLAlchemy. |
+| **Models e schemas** | Models mapeiam as tabelas (ORM); schemas Pydantic definem os contratos da API. |
+| **Jobs** | Executam extração e limpeza periodicamente, sem depender de uma requisição. |
 
 ## Fluxo de extração inteligente
 
-O motor de extração combina regras determinísticas com um modelo de linguagem. A IA é usada como **fallback** quando o parser convencional não consegue obter os dados necessários; ela não substitui a etapa de validação.
+O motor de extração combina regras determinísticas com um modelo de linguagem. A IA é usada apenas como **fallback**, quando o parser não obtém os dados necessários, e nunca substitui a validação.
 
 ```mermaid
 flowchart TD
@@ -279,25 +213,25 @@ flowchart TD
     class DUP,LOG_IGNORE,LOG_INVALID,LOG_DUP log;
 ```
 
-### Etapas do pipeline
+1. **Captura:** o cliente do Gmail lê as mensagens que atendem à consulta configurada (`GMAIL_QUERY`), com escopo `gmail.readonly`.
+2. **Idempotência:** mensagens cujo `gmail_message_id` já consta no histórico não são reprocessadas.
+3. **Parser:** regras heurísticas extraem título, data, hora, local, tipo, descrição e link.
+4. **Fallback de IA:** quando faltam dados, o cliente de IA consulta o modelo configurado por meio do OpenRouter.
+5. **Validação:** verifica estrutura e requisitos mínimos, incluindo uma data de evento válida.
+6. **Desduplicação:** compara o título, sem diferenciar caixa, acentos, pontuação ou marcadores como "Lembrete:", com os eventos ativos da mesma data. Títulos iguais ou com similaridade de pelo menos 0,85 são tratados como lembrete e não geram novo evento.
+7. **Persistência e histórico:** eventos aceitos são gravados; toda mensagem processada recebe um status na tabela `extracao`: `processado`, `processado_ia`, `ignorado`, `nao_processado`, `extracao_incompleta`, `ignorado_duplicata` ou `erro`.
 
-1. **Captura:** o `GmailClient` acessa mensagens pela Gmail API com OAuth 2.0 e escopo de leitura.
-2. **Idempotência:** mensagens cujo `gmail_message_id` já consta no histórico não são processadas novamente.
-3. **Parser:** regras heurísticas tentam extrair título, data, hora, local, tipo, descrição e link.
-4. **Fallback de IA:** quando faltam dados, o `GeminiClient` chama um endpoint compatível com a API OpenAI por meio do OpenRouter, usando o modelo configurado no ambiente.
-5. **Validação:** o serviço verifica a estrutura e os requisitos mínimos, incluindo a data do evento.
-6. **Desduplicação:** antes de persistir, o serviço procura evento ativo semelhante com a mesma data.
-7. **Persistência e histórico:** eventos aceitos são gravados; os demais resultados ficam registrados com status para consulta administrativa.
+**Agendamento.** A varredura é iniciada pelo ciclo de vida do FastAPI quando `EXTRACTION_ENABLED` está ativo e as credenciais do Gmail estão disponíveis; o intervalo padrão é de 720 minutos (12 horas). A limpeza de eventos expirados roda diariamente às 03:00 em `America/Recife`, salvo configuração diferente.
 
-O remetente é reduzido ao domínio e os dados pessoais identificados em campos de log são mascarados. O corpo integral do e-mail não é persistido pelo fluxo descrito na documentação de minimização.
+**Privacidade.** O remetente é reduzido ao domínio, dados pessoais em campos de log são mascarados e o corpo integral do e-mail não é persistido. Detalhes em [`docs/reports/technical/lgpd-minimizacao-dados.md`](docs/reports/technical/lgpd-minimizacao-dados.md).
 
 ## Modelo de dados
 
-Os diagramas abaixo representam o schema de `database/001_schema.sql` da branch `develop`. O administrador **não** é uma tabela separada: ele é um registro de `usuario` com `is_admin = TRUE`.
+Os diagramas representam o schema vigente em [`database/001_schema.sql`](database/001_schema.sql). O administrador **não** tem tabela própria: é um registro de `usuario` com `is_admin = TRUE`.
 
 ### Diagrama EER
 
-O diagrama conceitual usa retângulos para entidades, elipses para atributos principais e losangos para relacionamentos. Para manter a leitura simples, ele destaca identificadores e atributos que diferenciam cada entidade; todas as colunas e seus tipos aparecem no modelo relacional logo abaixo.
+O diagrama conceitual usa retângulos para entidades, elipses para atributos principais e losangos para relacionamentos. Ele destaca identificadores e os atributos que diferenciam cada entidade; todas as colunas aparecem no modelo relacional logo abaixo.
 
 ```mermaid
 flowchart TB
@@ -351,21 +285,13 @@ flowchart TB
     classDef relacao fill:#FFF2CC,stroke:#C28A16,color:#604500,stroke-width:2px;
 ```
 
-**Como interpretar os relacionamentos:**
-
-- **USUARIO — CADASTRA — EVENTO:** um usuário pode estar associado a zero ou muitos eventos; cada evento pode ter zero ou um usuário responsável (`events.admin_id` é opcional).
-- **USUARIO — FAVORITA — EVENTO:** relacionamento muitos-para-muitos. No banco, ele é implementado pela tabela associativa `favorito`.
-- **EVENTO — VINCULA — EXTRACAO:** um evento pode ser referenciado por zero ou muitos registros de extração; cada registro de extração pode apontar para zero ou um evento (`extracao.event_id` é opcional).
-
-**Decisões do modelo conceitual atual:**
-
-- Não existem tabelas separadas `USUARIO COMUM` e `ADMINISTRADOR`. A distinção é feita pelo atributo `usuario.is_admin`.
-- `FAVORITA` é um relacionamento no DER; sua implementação relacional é a tabela `favorito`.
-- `EXTRACAO` representa o histórico de processamento de mensagens, e não uma entidade de e-mail associada independente.
+- **USUARIO — CADASTRA — EVENTO:** um usuário pode cadastrar zero ou muitos eventos; cada evento tem zero ou um usuário responsável (`events.admin_id` é opcional).
+- **USUARIO — FAVORITA — EVENTO:** relacionamento muitos-para-muitos, implementado pela tabela associativa `favorito`.
+- **EVENTO — VINCULA — EXTRACAO:** um evento pode ser referenciado por zero ou muitos registros de extração; cada registro aponta para zero ou um evento (`extracao.event_id` é opcional). `EXTRACAO` é o histórico de processamento das mensagens, não uma entidade de e-mail.
 
 ### Modelo relacional
 
-O diagrama abaixo apresenta as quatro tabelas físicas do banco. Cada entidade representa uma tabela, com suas colunas, tipos de dados e restrições de chave primária (PK), estrangeira (FK) e unicidade (UK).
+As quatro tabelas do banco, com colunas, tipos e restrições de chave primária (PK), estrangeira (FK) e unicidade (UK).
 
 ```mermaid
 erDiagram
@@ -422,25 +348,22 @@ erDiagram
     events ||--o{ favorito : "id_events"
 ```
 
-**Legenda:** `PK` = chave primária; `FK` = chave estrangeira; `UK` = valor único; `NULL` = coluna que aceita ausência de valor. As ligações indicam que uma linha da tabela de origem pode estar associada a zero ou muitas linhas da tabela de destino; a obrigatoriedade do lado oposto depende da nulabilidade da FK.
-
-**Diferenças em relação ao modelo histórico:** a estrutura antiga descrita em documentos de modelagem não corresponde mais ao SQL atual. A versão atual não possui a tabela `EMAIL_ASSOCIADO`, nem colunas `thread_id`, `body_hash`, `prompt` ou `texto_entrada`. A identificação única da mensagem está em `extracao.gmail_message_id`; os dados extraídos ficam em `extracted_data` (JSON), e o corpo integral do e-mail não é persistido.
-
 ### Integridade e índices
 
 | Regra no banco | Implementação |
 |---|---|
-| Identidade de usuário | `usuario.id_usuario` como chave primária e `email` único. |
-| Tipos de evento aceitos | `Palestra`, `Workshop`, `Hackathon` e `Outro`. |
-| Link de inscrição | URL `http(s)` obrigatória para eventos manuais; eventos extraídos podem não possuir link. |
-| Capacidade | Quando informada, deve ser maior que zero. |
-| Período do evento | Data e hora de término devem ser informadas em conjunto; o término não pode anteceder o início. |
-| Histórico de extração | `gmail_message_id` único; `event_id` usa `ON DELETE SET NULL`. |
+| Identidade de usuário | `id_usuario` como chave primária e `email` único. |
+| Tipos de evento | `event_type` restrito a `Palestra`, `Workshop`, `Hackathon` e `Outro`. |
+| Link de inscrição | URL `http(s)` obrigatória em eventos manuais; eventos extraídos podem não ter link. |
+| Capacidade | Quando informada, maior que zero. |
+| Período do evento | Data e hora de término informadas em conjunto e nunca anteriores ao início. |
+| Responsável pelo evento | `events.admin_id` usa `ON DELETE SET NULL`. |
+| Histórico de extração | `gmail_message_id` único; `event_id` usa `ON DELETE SET NULL` e só é preenchido em `processado` e `processado_ia`. |
 | Favoritos | Chave primária composta e exclusão em cascata para usuário e evento. |
-| Consulta pública | Índice parcial para eventos ativos e ordenação cronológica; índices por tipo e título. |
+| Consultas | Índice parcial por data, hora e id para eventos ativos; índices por tipo e por título. |
 
 > [!NOTE]
-> O schema atual contém quatro tabelas (`usuario`, `events`, `extracao` e `favorito`). Os documentos de banco em `docs/db/` registram decisões e etapas anteriores da evolução; em caso de divergência de nomenclatura ou estrutura, confira o SQL versionado na branch que está sendo executada.
+> Os diagramas e os documentos de banco em [`docs/architecture/database/`](docs/architecture/database/) registram etapas anteriores da modelagem e podem divergir do schema atual. Em caso de dúvida, vale o SQL versionado.
 
 ## Jornadas de uso
 
@@ -495,64 +418,43 @@ sequenceDiagram
     API-->>SPA: Resposta HTTP
 ```
 
-### Automação: acompanhar a caixa institucional
-
-A rotina de extração é iniciada pelo ciclo de vida do FastAPI quando `EXTRACTION_ENABLED` está habilitado e as credenciais do Gmail estão disponíveis. O intervalo padrão é de **720 minutos (12 horas)**. A limpeza de eventos expirados é executada diariamente às **03:00 em `America/Recife`**, salvo configuração diferente.
-
 ## API
 
-A API é documentada automaticamente pelo FastAPI. Com o backend iniciado, acesse:
-
-- **Swagger UI:** `http://localhost:8000/docs`
-- **OpenAPI JSON:** `http://localhost:8000/openapi.json`
-
-### Endpoints principais
+Com o backend em execução, a documentação interativa fica em `http://localhost:8000/docs` (Swagger UI) e `http://localhost:8000/openapi.json`.
 
 | Método | Endpoint | Acesso | Descrição |
 |---|---|---|---|
-| `GET` | `/` | Público | Health check da API. |
-| `POST` | `/auth/login` | Público | Autentica administrador e retorna JWT. |
-| `GET` | `/events` | Público | Lista eventos ativos e não expirados; aceita `page` e `page_size`. |
-| `GET` | `/events/{event_id}` | Público | Consulta detalhes de um evento. |
-| `GET` | `/events/favorites` | `X-User-Id` | Lista favoritos associados ao identificador informado. |
+| `GET` | `/` | Público | Verificação de disponibilidade da API. |
+| `POST` | `/auth/login` | Público | Autentica um administrador e retorna o JWT. |
+| `GET` | `/events` | Público | Lista eventos ativos e não expirados, paginados. |
+| `GET` | `/events/{event_id}` | Público | Detalhes de um evento. |
+| `GET` | `/events/favorites` | `X-User-Id` | Lista os favoritos do identificador informado. |
 | `POST` | `/events/{event_id}/favorite` | `X-User-Id` | Registra um favorito. |
 | `DELETE` | `/events/{event_id}/favorite` | `X-User-Id` | Remove um favorito. |
-| `POST` | `/events` | JWT de admin | Cria evento manual. |
-| `GET` | `/events/admin` | JWT de admin | Lista eventos para o painel administrativo. |
-| `PUT` | `/events/{event_id}` | JWT de admin | Atualiza evento. |
-| `DELETE` | `/events/{event_id}` | JWT de admin | Exclui evento. |
-| `POST` | `/events/cleanup` | JWT de admin | Executa limpeza de eventos expirados. |
-| `POST` | `/extraction/run` | JWT de admin | Dispara manualmente um ciclo de extração. |
-| `GET` | `/extraction/status` | JWT de admin | Consulta resumo operacional da extração. |
-| `GET` | `/extraction/alerts` | JWT de admin | Consulta registros que exigem atenção. |
+| `POST` | `/events` | JWT de admin | Cria um evento manual. |
+| `GET` | `/events/admin` | JWT de admin | Lista todos os eventos, com `is_expired` indicando os vencidos. |
+| `PUT` | `/events/{event_id}` | JWT de admin | Atualiza um evento. |
+| `DELETE` | `/events/{event_id}` | JWT de admin | Exclui um evento. |
+| `POST` | `/events/cleanup` | JWT de admin | Executa a limpeza de eventos expirados. |
+| `POST` | `/extraction/run` | JWT de admin | Dispara um ciclo de extração. |
+| `GET` | `/extraction/status` | JWT de admin | Resumo operacional da extração. |
+| `GET` | `/extraction/alerts` | JWT de admin | Registros que exigem atenção. |
 
-### Paginação de eventos
-
-`GET /events` aceita `page` (padrão `1`) e `page_size` (padrão `20`, máximo `100`). A resposta segue o formato:
-
-```json
-{
-  "items": [],
-  "page": 1,
-  "total_pages": 0
-}
-```
-
-Os eventos são ordenados por data, hora e identificador para manter uma ordem estável entre páginas. O contrato completo está descrito em [`docs/dev_notes/paginacao-eventos.md`](docs/dev_notes/paginacao-eventos.md).
+**Paginação.** `GET /events` aceita `page` (padrão `1`) e `page_size` (padrão `20`, máximo `100`) e responde com `items`, `page` e `total_pages`. A ordenação por data, hora e identificador mantém a ordem estável entre páginas. Contrato completo em [`docs/reports/technical/paginacao-eventos.md`](docs/reports/technical/paginacao-eventos.md).
 
 > [!WARNING]
-> Os endpoints de favoritos utilizam atualmente o cabeçalho `X-User-Id`; isso não representa um fluxo de autenticação de aluno equivalente ao JWT administrativo. A integração da experiência de favoritos no frontend deve ser tratada como uma limitação conhecida, e não como autenticação de usuário final pronta para produção.
+> Os endpoints de favoritos identificam o usuário pelo cabeçalho `X-User-Id`, sem autenticação equivalente ao JWT administrativo, e o frontend ainda não oferece uma jornada completa de favoritos. Trate o recurso como em evolução, não como autenticação de usuário final pronta para produção.
 
 ## Início rápido
 
 ### Requisitos
 
-| Ferramenta | Versão de referência | Uso |
+| Ferramenta | Versão | Uso |
 |---|---:|---|
 | Python | 3.12 | Backend FastAPI. |
-| Node.js | 20 ou superior | Frontend Vite. |
-| PostgreSQL | 13 ou superior | Banco de dados (Compose utiliza PostgreSQL 16). |
-| Docker | Opcional | Subir PostgreSQL localmente e/ou usar os Dockerfiles. |
+| Node.js | 20.19+ ou 22.12+ | Frontend (exigência do Vite 8). |
+| PostgreSQL | 16 | Banco de dados. |
+| Docker | Opcional | Subir o PostgreSQL local. |
 
 ### 1. Clonar o repositório
 
@@ -561,9 +463,9 @@ git clone https://github.com/lacavaalex/cin-event-hub.git
 cd cin-event-hub
 ```
 
-### 2. Subir o PostgreSQL para desenvolvimento
+### 2. Subir o PostgreSQL
 
-Uma opção é executar PostgreSQL em um container:
+Uma opção é executar o PostgreSQL em um container:
 
 ```bash
 docker run --name cin-event-hub-db \
@@ -574,7 +476,7 @@ docker run --name cin-event-hub-db \
   -d postgres:16-alpine
 ```
 
-Aplique o schema a partir da raiz do projeto. Com `psql` instalado:
+Aplique o schema a partir da raiz do projeto:
 
 ```bash
 psql -h localhost -U postgres -d cin_event_hub \
@@ -605,9 +507,11 @@ Edite `backend/.env` e configure, no mínimo:
 ```dotenv
 DATABASE_URL=postgresql+psycopg://postgres:dev_local_change_me@localhost:5432/cin_event_hub
 SECRET_KEY=COLOQUE_AQUI_UMA_CHAVE_ALEATORIA_COM_PELO_MENOS_32_CARACTERES
+ADMIN_EMAIL=admin@exemplo.com
+ADMIN_PASSWORD=defina_uma_senha_local
 ```
 
-Uma chave pode ser gerada com:
+`ADMIN_EMAIL` e `ADMIN_PASSWORD` definem o primeiro administrador, criado automaticamente na inicialização. Uma chave para `SECRET_KEY` pode ser gerada com:
 
 ```bash
 python -c "import secrets; print(secrets.token_hex(32))"
@@ -624,11 +528,11 @@ py -3.12 -m venv .venv
 # python3.12 -m venv .venv
 # source .venv/bin/activate
 
-pip install -r requirements-dev.txt
+pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Backend disponível em `http://localhost:8000`.
+API disponível em `http://localhost:8000`.
 
 ### 4. Configurar e iniciar o frontend
 
@@ -647,43 +551,44 @@ npm ci
 npm run dev
 ```
 
-Frontend disponível em `http://localhost:5173`.
+Interface disponível em `http://localhost:5173`. O painel administrativo fica em `/login`, com o e-mail e a senha definidos em `ADMIN_EMAIL` e `ADMIN_PASSWORD`.
 
 ### 5. Integrações opcionais
 
-A aplicação pode iniciar sem a integração de IA e sem a extração automática, mas essas funções dependem de credenciais próprias:
+A aplicação inicia sem a IA e sem a extração automática. Essas funções dependem de credenciais próprias:
 
-- **Gmail:** configure OAuth 2.0 no Google Cloud, disponibilize o arquivo de credenciais e o token no ambiente do backend e confirme `GMAIL_CREDENTIALS_FILE`, `GMAIL_TOKEN_FILE` e `GMAIL_QUERY`.
-- **OpenRouter:** configure `OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL` e `GEMINI_MODEL` para habilitar o fallback de modelo de linguagem.
-- **Agendamento:** `EXTRACTION_ENABLED` controla a extração automática; `EXTRACTION_INTERVAL_MINUTES` define seu intervalo. `CLEANUP_ENABLED`, `CLEANUP_CRON_HOUR` e `CLEANUP_CRON_MINUTE` controlam a limpeza programada.
+- **Gmail:** crie as credenciais OAuth 2.0 (aplicativo para computador) no Google Cloud, aponte `GMAIL_CREDENTIALS_FILE` e `GMAIL_TOKEN_FILE` para os arquivos no servidor e ajuste `GMAIL_QUERY`. O token é gerado na primeira autorização.
+- **OpenRouter:** defina `OPENROUTER_API_KEY` e `OPENROUTER_BASE_URL`. O modelo é escolhido em `GEMINI_MODEL`; o nome é histórico e aceita qualquer identificador de modelo do OpenRouter.
+- **Agendamento:** `EXTRACTION_ENABLED` e `EXTRACTION_INTERVAL_MINUTES` controlam a extração; `CLEANUP_ENABLED`, `CLEANUP_CRON_HOUR` e `CLEANUP_CRON_MINUTE` controlam a limpeza.
 
-Consulte os guias de integração na seção [Documentação complementar](#documentação-complementar) antes de configurar contas externas.
+O passo a passo está no [guia de integração com o OpenRouter e execução local](docs/guides/integracao-openrouter-execucao-local.pdf).
 
 > [!CAUTION]
-> Nunca versione `backend/.env`, chaves de API, arquivos de credenciais OAuth, tokens do Gmail ou senhas reais. Use apenas valores locais de desenvolvimento e segredos diferentes em homologação e produção.
+> Nunca versione `backend/.env`, chaves de API, credenciais OAuth, tokens do Gmail ou senhas reais. Use segredos diferentes em cada ambiente.
 
 ## Testes e qualidade
 
-### Backend
-
-A partir da pasta `backend/`, com o PostgreSQL de testes configurado:
+**Backend** — a partir de `backend/`:
 
 ```bash
 pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-### Testes do schema e dos seeds SQL
+Os testes criam e removem um banco temporário (`iesi_test_backend`) no servidor PostgreSQL indicado por `DATABASE_ADMIN_URL`. O padrão é `postgresql://postgres:dev@localhost:5432/postgres`; para o container da seção anterior, defina:
 
-A partir da raiz do repositório, com PostgreSQL disponível e `DATABASE_ADMIN_URL` configurada conforme a documentação do banco:
+```bash
+export DATABASE_ADMIN_URL=postgresql://postgres:dev_local_change_me@localhost:5432/postgres
+# PowerShell: $env:DATABASE_ADMIN_URL = "postgresql://postgres:dev_local_change_me@localhost:5432/postgres"
+```
+
+**Schema e seeds SQL** — a partir da raiz, com a mesma variável:
 
 ```bash
 python database/run_tests.py
 ```
 
-### Frontend
-
-A partir de `frontend/`:
+**Frontend** — a partir de `frontend/`:
 
 ```bash
 npm test
@@ -693,11 +598,11 @@ npm run build
 
 | Verificação | O que cobre |
 |---|---|
-| Pytest | Serviços, repositórios, rotas, autenticação, extração, validação, duplicatas e minimização de dados. |
-| Testes SQL | Schema, constraints, índices e seeds. |
-| Node Test Runner | Testes de serviços e componentes selecionados do frontend. |
+| Pytest | Serviços, repositórios, rotas, autenticação, parser, IA, validação, duplicatas, limpeza e minimização de dados. |
+| Testes SQL | Schema, restrições, índices e seeds. |
+| Node Test Runner | Serviços utilitários do frontend. |
 | ESLint | Análise estática do código JavaScript/React. |
-| Vite Build | Geração dos artefatos de produção do frontend. |
+| Vite Build | Build de produção do frontend. |
 
 ## Estrutura do repositório
 
@@ -713,75 +618,65 @@ cin-event-hub/
 │   │   ├── schemas/             # Contratos Pydantic
 │   │   └── services/            # Regras de negócio e integrações
 │   ├── scripts/                 # Scripts operacionais
-│   └── tests/                   # Testes automatizados do backend
+│   └── tests/                   # Testes do backend
 ├── database/
 │   ├── 001_schema.sql           # Schema relacional
-│   ├── 002_seed_eventos.sql     # Dados de demonstração
+│   ├── 002…005_seed_*.sql       # Dados de demonstração
 │   ├── tests/                   # Testes de schema e seeds
-│   └── run_tests.py              # Executor da suíte SQL
-├── docs/
-│   ├── atas/                    # Atas de reunião
-│   ├── backlog/                 # Versões do backlog
-│   ├── db/                      # Decisões e migrações do banco
-│   ├── dev_notes/               # Notas técnicas de implementação
-│   ├── diagramas/               # Diagramas Draw.io e imagens
-│   ├── entregas/                # Entregas e apresentações
-│   └── sprint_burndowns/        # Acompanhamento das sprints
+│   └── run_tests.py             # Executor da suíte SQL
+├── docs/                        # Documentação do projeto (veja o índice em docs/README.md)
 ├── frontend/
 │   ├── public/                  # Recursos estáticos
+│   ├── tests/                   # Testes do frontend
 │   └── src/
 │       ├── components/          # Componentes reutilizáveis
 │       ├── contexts/            # Contextos React
-│       ├── hooks/               # Hooks de interface
+│       ├── hooks/               # Hooks
 │       ├── pages/               # Páginas públicas e administrativas
-│       ├── routes/               # Proteção e configuração de rotas
-│       ├── services/             # Integração com a API
-│       └── styles/               # Estilos da aplicação
+│       ├── routes/              # Proteção de rotas
+│       ├── services/            # Integração com a API
+│       └── styles/              # Estilos
 ├── docker-compose.yml
 └── README.md
 ```
 
-## Documentação complementar
+## Documentação
 
-O README apresenta a visão geral. Os documentos abaixo aprofundam assuntos específicos para evitar manter duas fontes de verdade sobre o mesmo tema.
+O índice completo está em [`docs/README.md`](docs/README.md). Os principais documentos:
 
 | Documento | Conteúdo |
 |---|---|
-| [Documentação para Contribuidores](docs/Dockerizacao-ApiGemini-deploy/Documentação%20para%20Contribuidores%20-%20CIn%20Event%20Hub.pdf) | Orientações técnicas para desenvolvimento e contribuição. |
-| [Documentação técnica — OpenRouter e execução local](docs/Dockerizacao-ApiGemini-deploy/Documentação%20Técnica%20-%20API%20OpenRouter%20e%20Execução%20Local.pdf) | Configuração da integração de IA e execução local. |
-| [Migração para PostgreSQL](docs/db/migracao-postgresql.md) | Histórico da migração, mapeamento ORM e execução do backend no PostgreSQL. |
-| [Refatoração do banco](docs/db/refatoracao-banco.md) | Decisões do schema, trade-offs, seeds e pendências da evolução do banco. |
-| [Minimização de dados (LGPD)](docs/dev_notes/lgpd-minimizacao-dados.md) | Dados persistidos a partir dos e-mails, máscaras e limites da minimização. |
-| [Paginação de eventos](docs/dev_notes/paginacao-eventos.md) | Contrato de `GET /events`, ordenação, paginação e testes. |
-| [Diagramas C4 e UML](docs/diagramas/) | Diagramas de contexto, contêineres e implantação das entregas anteriores; não são o DER nem o modelo relacional atual. |
-| [Backlog](docs/backlog/) | Histórico das versões do backlog. |
-| [Entregas e apresentações](docs/entregas/) | Documentos e slides submetidos durante o projeto. |
-| [Burndowns das sprints](docs/sprint_burndowns/) | Acompanhamento visual do trabalho ao longo das sprints. |
+| [Backlog](docs/requirements/backlog/Backlog_v4.pdf) | Épicos, histórias de usuário e critérios de aceite (versão vigente). |
+| [Diagramas C4 e UML](docs/architecture/diagrams/) | Contexto, contêineres e implantação, como definidos nas entregas. |
+| [Migração para PostgreSQL](docs/architecture/database/migracao-postgresql.md) | Decisões e etapas da migração do banco. |
+| [Refatoração do banco](docs/architecture/database/refatoracao-banco.md) | Decisões do schema, trade-offs e seeds. |
+| [Minimização de dados (LGPD)](docs/reports/technical/lgpd-minimizacao-dados.md) | Dados persistidos a partir dos e-mails e limites da minimização. |
+| [Paginação de eventos](docs/reports/technical/paginacao-eventos.md) | Contrato de `GET /events`. |
+| [Testes](docs/reports/testing/README.md) | Roteiro, registros e relatórios de testes. |
+| [Guia para contribuidores](docs/guides/contribuidores-docker.pdf) | Ambiente de desenvolvimento e comandos essenciais. |
+| [Integração com o OpenRouter](docs/guides/integracao-openrouter-execucao-local.pdf) | Configuração da IA e execução local. |
+| [Entregas e slides](docs/reports/deliveries/) | Relatórios e apresentações submetidos na disciplina. |
 
 ## Equipe e contribuições
 
-A tabela combina os papéis exercidos no projeto com as entregas identificáveis no histórico de Pull Requests. Os números apontam para PRs que registram o escopo das contribuições; não representam uma métrica de produtividade individual.
+Os papéis foram informados pela equipe; as contribuições foram resumidas a partir do histórico de Pull Requests e não medem produtividade individual.
 
-| Integrante | Papel no projeto | Principais contribuições registradas |
+| Integrante | Papel no projeto | Principais contribuições |
 |---|---|---|
-| **Bruno Silva** · [@SilvaaBruno](https://github.com/SilvaaBruno) | **Scrum Master · Gerente de Projeto · Desenvolvedor Full Stack · Engenheiro de Dados · Documentação Técnica** | Organização e acompanhamento do trabalho; coordenação e consolidação da documentação do projeto, incluindo atas, relatórios, apresentações, guias técnicos e README; implementação inicial de telas de login e criação de eventos; configuração de testes de frontend; schema e seeds SQL; migração do backend para PostgreSQL; paginação da API; minimização de dados pessoais nos logs. PRs: [#2](https://github.com/lacavaalex/cin-event-hub/pull/2), [#3](https://github.com/lacavaalex/cin-event-hub/pull/3), [#9](https://github.com/lacavaalex/cin-event-hub/pull/9), [#10](https://github.com/lacavaalex/cin-event-hub/pull/10), [#17](https://github.com/lacavaalex/cin-event-hub/pull/17), [#18](https://github.com/lacavaalex/cin-event-hub/pull/18), [#19](https://github.com/lacavaalex/cin-event-hub/pull/19), [#20](https://github.com/lacavaalex/cin-event-hub/pull/20), [#21](https://github.com/lacavaalex/cin-event-hub/pull/21). |
-| **Alex Lacava** · [@lacavaalex](https://github.com/lacavaalex) | Backend · Integrações · IA | Motor de extração via Gmail, parser heurístico, fallback de IA via OpenRouter, validação autônoma, detecção de lembretes duplicados, prompt de extração e melhorias da experiência pública. PRs: [#11](https://github.com/lacavaalex/cin-event-hub/pull/11), [#13](https://github.com/lacavaalex/cin-event-hub/pull/13), [#15](https://github.com/lacavaalex/cin-event-hub/pull/15), [#27](https://github.com/lacavaalex/cin-event-hub/pull/27), [#28](https://github.com/lacavaalex/cin-event-hub/pull/28), [#33](https://github.com/lacavaalex/cin-event-hub/pull/33). |
-| **Albert Santana** · [@albertsantanadev](https://github.com/albertsantanadev) | Desenvolvimento Full Stack · DevOps | Edição e exclusão de eventos, funcionalidades de favoritos e trabalho de conteinerização/deploy e identidade inicial da aplicação. PRs: [#7](https://github.com/lacavaalex/cin-event-hub/pull/7), [#8](https://github.com/lacavaalex/cin-event-hub/pull/8), [#30](https://github.com/lacavaalex/cin-event-hub/pull/30). |
-| **Wallyson** · [@ExeWall](https://github.com/ExeWall) | Backend · Segurança · Qualidade | Autenticação JWT e criação de eventos; expiração e limpeza agendada; refatoração da entidade usuário conforme EER; roteiro de testes e padronização do fuso de Recife. PRs: [#4](https://github.com/lacavaalex/cin-event-hub/pull/4), [#16](https://github.com/lacavaalex/cin-event-hub/pull/16), [#23](https://github.com/lacavaalex/cin-event-hub/pull/23), [#29](https://github.com/lacavaalex/cin-event-hub/pull/29), [#31](https://github.com/lacavaalex/cin-event-hub/pull/31). |
-| **[@emfs2-byte](https://github.com/emfs2-byte)** | Frontend · UX · Identidade visual | Logout, listagem e detalhes de eventos, busca e paginação, filtros, integração com agenda, painel de status da extração, temas claro/escuro e revisão de identidade visual. PRs: [#6](https://github.com/lacavaalex/cin-event-hub/pull/6), [#12](https://github.com/lacavaalex/cin-event-hub/pull/12), [#14](https://github.com/lacavaalex/cin-event-hub/pull/14), [#22](https://github.com/lacavaalex/cin-event-hub/pull/22), [#32](https://github.com/lacavaalex/cin-event-hub/pull/32), [#34](https://github.com/lacavaalex/cin-event-hub/pull/34). |
-| **José Romildo** · [@joseromildo0](https://github.com/joseromildo0) | Banco de Dados · Modelagem Relacional | Trabalho de modelagem do banco, schema relacional, seeds e integração entre schema e models do backend, registrado no histórico da branch de integração do banco. PR: [#25](https://github.com/lacavaalex/cin-event-hub/pull/25). |
+| **Bruno Silva** · [@SilvaaBruno](https://github.com/SilvaaBruno) | **Scrum Master · Gerente de Projeto · Desenvolvedor Full Stack · Engenheiro de Dados · Documentação Técnica** | Organização e acompanhamento do trabalho; documentação do projeto (relatórios, apresentações, guias técnicos e README); telas iniciais de login e criação de eventos; testes do frontend; schema e seeds SQL; migração do backend para PostgreSQL; paginação da API; minimização de dados pessoais nos logs. PRs: [#2](https://github.com/lacavaalex/cin-event-hub/pull/2), [#3](https://github.com/lacavaalex/cin-event-hub/pull/3), [#9](https://github.com/lacavaalex/cin-event-hub/pull/9), [#10](https://github.com/lacavaalex/cin-event-hub/pull/10), [#17](https://github.com/lacavaalex/cin-event-hub/pull/17), [#18](https://github.com/lacavaalex/cin-event-hub/pull/18), [#19](https://github.com/lacavaalex/cin-event-hub/pull/19), [#20](https://github.com/lacavaalex/cin-event-hub/pull/20), [#21](https://github.com/lacavaalex/cin-event-hub/pull/21). |
+| **Alex Lacava** · [@lacavaalex](https://github.com/lacavaalex) | Backend · Integrações · IA | Motor de extração via Gmail, parser heurístico, fallback de IA via OpenRouter, validação autônoma, detecção de lembretes duplicados, prompt de extração e melhorias da experiência pública. PRs: [#11](https://github.com/lacavaalex/cin-event-hub/pull/11), [#13](https://github.com/lacavaalex/cin-event-hub/pull/13), [#15](https://github.com/lacavaalex/cin-event-hub/pull/15), [#27](https://github.com/lacavaalex/cin-event-hub/pull/27), [#28](https://github.com/lacavaalex/cin-event-hub/pull/28). |
+| **Albert Santana** · [@albertsantanadev](https://github.com/albertsantanadev) | Full Stack · DevOps | Edição e exclusão de eventos, favoritos, conteinerização e deploy, identidade inicial da aplicação. PRs: [#7](https://github.com/lacavaalex/cin-event-hub/pull/7), [#8](https://github.com/lacavaalex/cin-event-hub/pull/8), [#30](https://github.com/lacavaalex/cin-event-hub/pull/30). |
+| **Wallyson Rodrigues** · [@ExeWall](https://github.com/ExeWall) | Backend · Segurança · Qualidade | Autenticação JWT e criação de eventos; expiração e limpeza agendada; refatoração da entidade usuário conforme o EER; roteiro de testes; padronização do fuso de Recife. PRs: [#4](https://github.com/lacavaalex/cin-event-hub/pull/4), [#16](https://github.com/lacavaalex/cin-event-hub/pull/16), [#23](https://github.com/lacavaalex/cin-event-hub/pull/23), [#29](https://github.com/lacavaalex/cin-event-hub/pull/29), [#31](https://github.com/lacavaalex/cin-event-hub/pull/31). |
+| **Erlon Matheus** · [@emfs2-byte](https://github.com/emfs2-byte) | Frontend · UX · Identidade visual | Logout, listagem e detalhes de eventos, busca e paginação, filtros, integração com agenda, painel de status da extração, temas claro e escuro, revisão da identidade visual. PRs: [#6](https://github.com/lacavaalex/cin-event-hub/pull/6), [#12](https://github.com/lacavaalex/cin-event-hub/pull/12), [#14](https://github.com/lacavaalex/cin-event-hub/pull/14), [#22](https://github.com/lacavaalex/cin-event-hub/pull/22), [#32](https://github.com/lacavaalex/cin-event-hub/pull/32). |
+| **José Romildo** · [@joseromildo0](https://github.com/joseromildo0) | Banco de Dados · Modelagem Relacional | Modelagem do banco, schema relacional, seeds e integração entre schema e models do backend. PR: [#25](https://github.com/lacavaalex/cin-event-hub/pull/25). |
 
-> **Rastreabilidade:** os papéis de Scrum Master e Gerente de Projeto foram informados pela equipe; as entregas técnicas foram resumidas a partir das descrições de PRs e branches. A presença de um PR nesta tabela registra uma contribuição, mas não significa, por si só, que ele esteja integrado à `develop` — confira o status no GitHub antes de usar a lista como relatório de merges.
+## Limitações conhecidas
 
-## Decisões e limitações conhecidas
-
-- **Monólito modular:** a API, as regras de negócio e os jobs ficam no mesmo serviço FastAPI; o projeto não foi dividido em microserviços.
-- **PostgreSQL como banco principal:** o schema SQL versionado define as tabelas e restrições centrais; o SQLAlchemy mapeia esse modelo para o backend.
-- **Parser primeiro, IA como fallback:** mantém um caminho determinístico simples para e-mails estruturados e utiliza o modelo de linguagem quando a interpretação convencional não é suficiente.
-- **Validação antes de publicar:** respostas do parser ou da IA passam por validação e por verificação de duplicidade antes da criação de um evento.
-- **Minimização nos logs:** remetente é reduzido ao domínio e dados pessoais identificados em conteúdo de log são mascarados. Isso não equivale a uma auditoria jurídica ou certificação de conformidade com a LGPD.
-- **Favoritos em evolução:** o backend possui endpoints de favoritos, mas o frontend atual ainda não oferece uma jornada completa com identidade de usuário autenticada. Consulte o aviso na seção de API.
-- **Segurança de produção:** antes de uma implantação pública, revisar CORS, gestão de segredos, credenciais OAuth, política de autenticação de usuários finais, observabilidade e controles operacionais.
+- **Favoritos:** identificados apenas por `X-User-Id`, sem autenticação de usuário final, e ainda sem jornada completa no frontend (veja o aviso na seção [API](#api)).
+- **Docker Compose:** o `docker-compose.yml` ainda não aplica o `001_schema.sql` nem repassa as variáveis de administrador e de OAuth do Gmail usadas pelo backend, e o `HEALTHCHECK` do backend consulta `/health`, rota que não existe (a verificação é `GET /`). A execução documentada é a local.
+- **Tipos de evento:** o banco aceita `Palestra`, `Workshop`, `Hackathon` e `Outro`; o frontend ainda lista também um filtro "Minicurso", sem correspondência no schema.
+- **Produção:** antes de uma implantação pública, restringir o CORS (hoje aberto a qualquer origem), revisar a gestão de segredos e as credenciais OAuth, definir a política de autenticação de usuários finais e adicionar observabilidade.
+- **LGPD:** a minimização de dados reduz a exposição, mas não equivale a uma auditoria jurídica nem a uma certificação de conformidade.
 
 ---
 
