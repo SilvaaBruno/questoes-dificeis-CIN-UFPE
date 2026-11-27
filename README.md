@@ -373,10 +373,10 @@ erDiagram
 
     usuario {
         INTEGER id_usuario PK
-        "VARCHAR(90)" nome
-        "VARCHAR(200)" email UK
-        "VARCHAR(100)" senha_hash
-        "VARCHAR(50)" nome_perfil
+        VARCHAR nome "VARCHAR(90)"
+        VARCHAR email UK "VARCHAR(200)"
+        VARCHAR senha_hash "VARCHAR(100)"
+        VARCHAR nome_perfil "VARCHAR(50)"
         BOOLEAN is_admin
         DATE dt_cadastro
     }
@@ -384,29 +384,29 @@ erDiagram
     events {
         INTEGER id_event PK
         INTEGER admin_id FK "nullable"
-        "VARCHAR(200)" title
+        VARCHAR title "VARCHAR(200)"
         TEXT description
         INTEGER capacity "nullable"
-        "VARCHAR(50)" event_type
+        VARCHAR event_type "VARCHAR(50)"
         DATE int_event_date
         TIME int_event_time
         DATE end_event_date "nullable"
         TIME end_event_time "nullable"
-        "VARCHAR(200)" event_location
-        "VARCHAR(500)" registration_link
-        "VARCHAR(20)" status
-        "VARCHAR(20)" origin
+        VARCHAR event_location "VARCHAR(200)"
+        VARCHAR registration_link "VARCHAR(500)"
+        VARCHAR status "VARCHAR(20)"
+        VARCHAR origin "VARCHAR(20)"
         TIMESTAMPTZ created_at
         TIMESTAMPTZ updated_at
     }
 
     extracao {
         INTEGER id PK
-        "VARCHAR(64)" gmail_message_id UK
-        "VARCHAR(255)" source_email
-        "VARCHAR(20)" status
+        VARCHAR gmail_message_id UK "VARCHAR(64)"
+        VARCHAR source_email "VARCHAR(255)"
+        VARCHAR status "VARCHAR(20)"
         JSON extracted_data "nullable"
-        "VARCHAR(500)" error_message "nullable"
+        VARCHAR error_message "nullable · VARCHAR(500)"
         INTEGER event_id FK "nullable"
         TIMESTAMPTZ created_at
     }
